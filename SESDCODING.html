@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Flight Booking - Fare Calculator</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --accent:#0066cc; --muted:#6b7280; --success:#0f9d58;
+      --shadow: 0 6px 18px rgba(10, 20, 40, 0.08);
+      --radius:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#eef6ff 0%,var(--bg) 60%);color:#0b1220}
+    .container{max-width:980px;margin:36px auto;padding:24px}
+
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    header h1{margin:0;font-size:20px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+    form .row{display:flex;gap:12px;margin-bottom:12px}
+    label{font-size:13px;color:var(--muted);min-width:120px}
+    input[type="text"], input[type="number"], select{
+      flex:1;padding:10px;border-radius:10px;border:1px solid #e6e9ef;font-size:14px
+    }
+    .inline{display:flex;align-items:center;gap:8px}
+
+    .seat-options{display:flex;gap:10px}
+    .seat-card{flex:1;padding:10px;border-radius:10px;border:1px solid #e9eef7;cursor:pointer}
+    .seat-card input{display:none}
+    .seat-card.selected{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,102,204,0.08)}
+    .seat-card h4{margin:0;font-size:14px}
+    .muted{color:var(--muted);font-size:13px}
+
+    .actions{display:flex;gap:10px;margin-top:12px}
+    button{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+    button.secondary{background:#eef3fb;color:var(--accent);border:1px solid #dfeafc}
+
+    .summary{background:linear-gradient(180deg,#fff 0%,#fbfdff 100%);padding:14px;border-radius:12px}
+    .line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #eef2f7}
+    .line:last-child{border-bottom:none}
+    .total{font-size:18px;font-weight:700;color:var(--accent)}
+
+    .small{font-size:13px;color:var(--muted)}
+    .error{color:#c53030;font-size:13px;margin-top:6px}
+    footer{margin-top:10px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* responsive helper for inputs stacked on small screens */
+    .stack{display:flex;flex-direction:column}
+    @media (max-width:520px){label{min-width:unset}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' rx='8' fill='%230066cc'/><path d='M10 28 L30 12' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>" alt="logo"/>
+      <div>
+        <h1>Flight Booking — Fare Calculator</h1>
+        <div class="small">Interactive demo: choose seats, taxes, extras, promo and get fare breakdown.</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <form id="booking-form" novalidate>
+            <div class="row">
+              <label for="from">From</label>
+              <input id="from" name="from" type="text" placeholder="City / Airport" value="Hyderabad (HYD)" required />
+            </div>
+
+            <div class="row">
+              <label for="to">To</label>
+              <input id="to" name="to" type="text" placeholder="City / Airport" value="Bengaluru (BLR)" required />
+            </div>
+
+            <div class="row">
+              <label for="date">Date</label>
+              <input id="date" name="date" type="date" value="" />
+            </div>
+
+            <div class="row">
+              <label>Seat Type</label>
+              <div style="flex:1">
+                <div class="seat-options" role="radiogroup" aria-labelledby="seat-type-label">
+                  <label class="seat-card" data-seat="Economy">
+                    <input type="radio" name="seat" value="economy" checked />
+                    <h4>Economy</h4>
+                    <div class="muted">Base ₹5,000 — basic seat</div>
+                  </label>
+
+                  <label class="seat-card" data-seat="Business">
+                    <input type="radio" name="seat" value="business" />
+                    <h4>Business</h4>
+                    <div class="muted">Base ₹12,000 — more legroom</div>
+                  </label>
+
+                  <label class="seat-card" data-seat="First">
+                    <input type="radio" name="seat" value="first" />
+                    <h4>First Class</h4>
+                    <div class="muted">Base ₹25,000 — premium</div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <label for="passengers">Passengers</label>
+              <input id="passengers" name="passengers" type="number" min="1" value="1" />
+            </div>
+
+            <div class="row">
+              <label for="gst">GST (%)</label>
+              <input id="gst" name="gst" type="number" min="0" value="18" />
+            </div>
+
+            <div class="row">
+              <label for="airportTax">Airport Fee (₹)</label>
+              <input id="airportTax" name="airportTax" type="number" min="0" value="300" />
+            </div>
+
+            <div class="row">
+              <label for="baggage">Extra Baggage (₹)</label>
+              <input id="baggage" name="baggage" type="number" min="0" value="0" />
+            </div>
+
+            <div class="row">
+              <label for="promo">Promo Code</label>
+              <input id="promo" name="promo" type="text" placeholder="e.g. SAVE10" />
+            </div>
+
+            <div class="actions">
+              <button id="calculate" type="button">Calculate Fare</button>
+              <button id="reset" type="button" class="secondary">Reset</button>
+            </div>
+
+            <div id="form-error" class="error" role="status" aria-live="polite" style="display:none"></div>
+          </form>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card small">
+          <strong>Developer notes</strong>
+          <ul>
+            <li>Functions: <code>getSeatBasePrice</code>, <code>calculateTax</code>, <code>calculateTotalFare</code>, <code>applyPromo</code>, <code>formatCurrency</code>.</li>
+            <li>All logic is in the embedded JavaScript for easy testing and extension.</li>
+          </ul>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card summary">
+          <h3 style="margin-top:0">Fare Breakdown</h3>
+
+          <div class="line"><div>Seat base</div><div id="out-base">₹0</div></div>
+          <div class="line"><div>Passengers</div><div id="out-passengers">1</div></div>
+          <div class="line"><div>Subtotal (base × pax)</div><div id="out-subtotal">₹0</div></div>
+          <div class="line"><div>GST</div><div id="out-gst">₹0</div></div>
+          <div class="line"><div>Airport fee</div><div id="out-airport">₹0</div></div>
+          <div class="line"><div>Extras (baggage)</div><div id="out-baggage">₹0</div></div>
+          <div class="line"><div>Promo discount</div><div id="out-discount">- ₹0</div></div>
+
+          <div style="height:8px"></div>
+          <div class="line total"><div>Total Fare</div><div id="out-total">₹0</div></div>
+
+          <div style="height:10px"></div>
+          <div class="small">Tip: use promo <strong>SAVE10</strong> for 10% off (demo)</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made for demo — copy this single HTML file and open in browser to run.</footer>
+  </div>
+
+  <script>
+    // ------------------ Core functions ------------------
+    function getSeatBasePrice(seat){
+      // Seat-specific base prices — centralised for testing
+      const prices = { economy: 5000, business: 12000, first: 25000 };
+      return prices[seat] ?? 0;
+    }
+
+    function calculateTax(subtotal, gstPercent){
+      // GST applied on subtotal. Returns tax amount (rounded to 2 decimals)
+      if (isNaN(subtotal) || isNaN(gstPercent)) return 0;
+      return +(subtotal * (gstPercent / 100));
+    }
+
+    function applyPromo(total, code){
+      // Demo promo codes — extend as needed
+      if (!code) return { total, discount:0, appliedCode:null };
+      const normalized = code.trim().toUpperCase();
+      if (normalized === 'SAVE10'){
+        const discount = +(total * 0.10);
+        return { total: +(total - discount), discount, appliedCode:'SAVE10' };
+      }
+      if (normalized === 'FLAT200'){
+        const discount = 200;
+        return { total: Math.max(0, +(total - discount)), discount, appliedCode:'FLAT200' };
+      }
+      return { total, discount:0, appliedCode:null };
+    }
+
+    function formatCurrency(n){
+      // Indian rupee format (simple) — returns string with rupee symbol
+      if (isNaN(n)) n = 0;
+      return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2, minimumFractionDigits:0});
+    }
+
+    function calculateTotalFare(opts){
+      // opts: { seat, passengers, gstPercent, airportFee, baggage }
+      const seatPrice = getSeatBasePrice(opts.seat);
+      const passengers = Math.max(1, parseInt(opts.passengers || 1));
+      const subtotal = seatPrice * passengers;
+      const gst = calculateTax(subtotal, Number(opts.gstPercent || 0));
+      const airport = Number(opts.airportFee || 0);
+      const baggage = Number(opts.baggage || 0);
+
+      let totalBeforePromo = +(subtotal + gst + airport + baggage);
+      return { seatPrice, passengers, subtotal, gst, airport, baggage, totalBeforePromo };
+    }
+
+    // ------------------ UI wiring ------------------
+    const form = document.getElementById('booking-form');
+    const seatCards = Array.from(document.querySelectorAll('.seat-card'));
+    const out = {
+      base: document.getElementById('out-base'),
+      passengers: document.getElementById('out-passengers'),
+      subtotal: document.getElementById('out-subtotal'),
+      gst: document.getElementById('out-gst'),
+      airport: document.getElementById('out-airport'),
+      baggage: document.getElementById('out-baggage'),
+      discount: document.getElementById('out-discount'),
+      total: document.getElementById('out-total')
+    };
+
+    function syncSeatSelectionUI(){
+      seatCards.forEach(card => {
+        const inp = card.querySelector('input[type="radio"]');
+        if (inp.checked) card.classList.add('selected'); else card.classList.remove('selected');
+      });
+    }
+
+    // clicking on card will check the radio
+    seatCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const inp = card.querySelector('input[type="radio"]');
+        inp.checked = true;
+        syncSeatSelectionUI();
+      });
+    });
+
+    document.getElementById('calculate').addEventListener('click', onCalculate);
+    document.getElementById('reset').addEventListener('click', onReset);
+    syncSeatSelectionUI();
+
+    function readForm(){
+      const seat = form.querySelector('input[name="seat"]:checked').value;
+      const passengers = Number(document.getElementById('passengers').value || 1);
+      const gst = Number(document.getElementById('gst').value || 0);
+      const airport = Number(document.getElementById('airportTax').value || 0);
+      const baggage = Number(document.getElementById('baggage').value || 0);
+      const promo = document.getElementById('promo').value || '';
+      return { seat, passengers, gstPercent: gst, airportFee: airport, baggage, promo };
+    }
+
+    function onCalculate(){
+      hideError();
+      try{
+        const data = readForm();
+
+        // validation
+        if (!['economy','business','first'].includes(data.seat)) throw new Error('Select a valid seat type');
+        if (isNaN(data.passengers) || data.passengers < 1) throw new Error('Passengers must be 1 or more');
+        if (isNaN(data.gstPercent) || data.gstPercent < 0) throw new Error('GST must be 0 or more');
+
+        const r = calculateTotalFare({ seat: data.seat, passengers: data.passengers, gstPercent: data.gstPercent, airportFee: data.airportFee, baggage: data.baggage });
+        // apply promo on totalBeforePromo
+        const promoResult = applyPromo(r.totalBeforePromo, data.promo);
+
+        // write outputs
+        out.base.textContent = formatCurrency(r.seatPrice);
+        out.passengers.textContent = r.passengers;
+        out.subtotal.textContent = formatCurrency(r.subtotal);
+        out.gst.textContent = formatCurrency(r.gst);
+        out.airport.textContent = formatCurrency(r.airport);
+        out.baggage.textContent = formatCurrency(r.baggage);
+        out.discount.textContent = '- ' + formatCurrency(promoResult.discount || 0);
+        out.total.textContent = formatCurrency(promoResult.total);
+
+      }catch(err){
+        showError(err.message || 'Invalid input');
+      }
+    }
+
+    function onReset(){
+      form.reset();
+      // restore defaults
+      document.querySelector('input[name="seat"][value="economy"]').checked = true;
+      document.getElementById('passengers').value = 1;
+      document.getElementById('gst').value = 18;
+      document.getElementById('airportTax').value = 300;
+      document.getElementById('baggage').value = 0;
+      document.getElementById('promo').value = '';
+      syncSeatSelectionUI();
+      // reset outputs
+      out.base.textContent = '₹0';
+      out.passengers.textContent = '1';
+      out.subtotal.textContent = '₹0';
+      out.gst.textContent = '₹0';
+      out.airport.textContent = '₹0';
+      out.baggage.textContent = '₹0';
+      out.discount.textContent = '- ₹0';
+      out.total.textContent = '₹0';
+      hideError();
+    }
+
+    function showError(msg){
+      const el = document.getElementById('form-error');
+      el.style.display = 'block';
+      el.textContent = msg;
+    }
+    function hideError(){
+      const el = document.getElementById('form-error');
+      el.style.display = 'none';
+      el.textContent = '';
+    }
+
+    // initialize default view
+    onReset();
+
+    // ------------------ Expose for testing (window) ------------------
+    // These are the functions you would unit-test in a JS test runner (jest/mocha)
+    window._fareLib = {
+      getSeatBasePrice, calculateTax, applyPromo, calculateTotalFare, formatCurrency
+    };
+  </script>
+</body>
+</html>
